@@ -49,3 +49,14 @@ jobs:
       - run: gh workflow enable check.yml --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
+  # GitHub's schedule above did not run once on the day this was published, so each run starts the next one. The `pause`
+  # environment holds this job 5 minutes (its wait timer) with no machine running; the schedule restarts a broken chain
+  again:
+    needs: [check, publish]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    environment: pause
+    steps:
+      - run: gh workflow run check.yml --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
