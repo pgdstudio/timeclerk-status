@@ -1,0 +1,45 @@
+# status.timeclerk.app. Lives in the public repository pgdstudio/timeclerk-status, which publish.sh fills from the
+# Timeclerk repository: GitHub Actions and Pages are free there, and neither runs on the Cloudflare account it watches.
+name: check
+on:
+  schedule:
+    # GitHub runs these when it has room, often later than this says; the page shows when it really checked
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Satoshi's licence lets the font be served from our own site, never handed out, so it is not in this repository
+      - uses: actions/cache@v4
+        with:
+          path: assets/Satoshi-Variable.woff2
+          key: satoshi-1
+      - run: test -f assets/Satoshi-Variable.woff2 || curl -fsS -o assets/Satoshi-Variable.woff2 https://timeclerk.app/fonts/Satoshi-Variable.woff2 || rm -f assets/Satoshi-Variable.woff2
+      - run: node build.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      # GitHub turns a schedule off after 60 days with no commit; turning it on again each run keeps it
+      - run: gh workflow enable check.yml --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
