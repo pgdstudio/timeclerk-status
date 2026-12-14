@@ -3,8 +3,9 @@
 name: check
 on:
   schedule:
-    # GitHub runs these when it has room, often later than this says; the page shows when it really checked
-    - cron: '*/5 * * * *'
+    # GitHub runs these when it has room, often later than this says; the page shows when it really checked. Off the
+    # hour's first minute, when the most schedules are queued
+    - cron: '3-58/5 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
