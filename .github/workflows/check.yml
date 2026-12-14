@@ -23,22 +23,22 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       # Satoshi's licence lets the font be served from our own site, never handed out, so it is not in this repository
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: assets/Satoshi-Variable.woff2
           key: satoshi-1
       - run: test -f assets/Satoshi-Variable.woff2 || curl -fsS -o assets/Satoshi-Variable.woff2 https://timeclerk.app/fonts/Satoshi-Variable.woff2 || rm -f assets/Satoshi-Variable.woff2
       - run: node build.mjs
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
       # GitHub turns a schedule off after 60 days with no commit; turning it on again each run keeps it
       - run: gh workflow enable check.yml --repo "$GITHUB_REPOSITORY"
         env:
