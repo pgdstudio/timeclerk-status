@@ -19,9 +19,6 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -37,6 +34,14 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+  # a job of its own: asked for in the same job, the artifact just uploaded is not listed yet and the deploy fails
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v5
       # GitHub turns a schedule off after 60 days with no commit; turning it on again each run keeps it
