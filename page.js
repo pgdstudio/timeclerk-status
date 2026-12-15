@@ -1,5 +1,7 @@
-// The page, drawn whole at each check: it reads without scripts, and its one script shows the time in the reader's own
-// zone and says when the check is old, since a page that stopped being rebuilt would otherwise read as good news.
+// The page, drawn whole at each check: it reads without scripts. Its script shows the time in the reader's own zone,
+// says when the check is old, since a page that stopped being rebuilt would otherwise read as good news, and brings in a
+// newer check in place: a reload every two minutes would count as a visit each time. Visits and clicks are measured
+// through timeclerk.app/measure.js, empty where nobody is (docs/ANALYTICS.md).
 export const STALE_MINUTES = 60;
 
 // the app's own tokens (apps/time/src/page.js), held to it by test/page.test.js
@@ -37,7 +39,7 @@ export function render(results, checkedAt) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="120">
+<noscript><meta http-equiv="refresh" content="120"></noscript>
 <title>Timeclerk status</title>
 <meta name="description" content="Whether Timeclerk's website, app and connector answered at the last check.">
 <meta name="color-scheme" content="light dark">
@@ -69,22 +71,38 @@ a { color: inherit; }
 @media (max-width: 400px) { li { display: grid; grid-template-columns: 20px 1fr; column-gap: 12px; row-gap: 4px; } .state { grid-column: 2; text-align: left; } }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 </style>
+<script async src="https://timeclerk.app/measure.js"></script>
 </head>
 <body>
 <main class="wrap">
-  <a class="brand" href="https://timeclerk.app/">
+  <a class="brand" href="https://timeclerk.app/" data-track="cta_click" data-track-label="wordmark">
     <picture><source srcset="wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="wordmark.svg" alt="Timeclerk" width="170" height="28"></picture>
   </a>
   <h1 id="summary" data-level="${level}">${text}</h1>
   <p class="card stale" id="stale" hidden>This may be out of date.</p>
   <ul class="card">${rows}
   </ul>
-  <p class="muted">Last checked <time id="checked" datetime="${iso}">${utc}</time>. <a class="help" href="https://timeclerk.app/support">Get help</a></p>
+  <p class="muted">Last checked <time id="checked" datetime="${iso}">${utc}</time>. <a class="help" href="https://timeclerk.app/support" data-track="cta_click">Get help</a></p>
 </main>
 <script>
-var t = document.getElementById('checked'), at = new Date(t.getAttribute('datetime'));
-t.textContent = at.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
-document.getElementById('stale').hidden = Date.now() - at.getTime() <= ${STALE_MINUTES} * 60000;
+function show() {
+  var t = document.getElementById('checked'), at = new Date(t.getAttribute('datetime'));
+  t.textContent = at.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+  document.getElementById('stale').hidden = Date.now() - at.getTime() <= ${STALE_MINUTES} * 60000;
+}
+show();
+setInterval(function () {
+  fetch(location.pathname, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (html) {
+    var next = new DOMParser().parseFromString(html, 'text/html'), at = function (d) { return d.getElementById('checked').getAttribute('datetime'); };
+    if (at(next) !== at(document)) document.querySelector('main').innerHTML = next.querySelector('main').innerHTML;
+    show();
+  }).catch(show);
+}, 120000);
+document.addEventListener('click', function (e) {
+  var a = e.target.closest('[data-track]');
+  if (!a) return;
+  (window.dataLayer = window.dataLayer || []).push({ event: a.getAttribute('data-track'), label: a.getAttribute('data-track-label') || a.textContent.trim(), href: a.getAttribute('href'), page_path: location.pathname });
+});
 </script>
 </body>
 </html>
