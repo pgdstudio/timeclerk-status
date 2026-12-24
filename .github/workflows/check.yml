@@ -20,6 +20,8 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    outputs:
+      down: ${{ steps.look.outputs.down }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -31,7 +33,8 @@ jobs:
           path: assets/Satoshi-Variable.woff2
           key: satoshi-1
       - run: test -f assets/Satoshi-Variable.woff2 || curl -fsS -o assets/Satoshi-Variable.woff2 https://timeclerk.app/fonts/Satoshi-Variable.woff2 || rm -f assets/Satoshi-Variable.woff2
-      - run: node build.mjs
+      - id: look
+        run: node build.mjs
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -49,6 +52,28 @@ jobs:
       - run: gh workflow enable check.yml --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
+  # Opens, keeps and closes the one issue that tells Pablo of an outage (outage.mjs): `pause` holds it 5 minutes, then it
+  # asks again what the check found down. Beside `publish` and `again`, which never wait for it, and with a time limit,
+  # since the next run starts only when every job of this one is over
+  outage:
+    needs: check
+    # once the look was made, even if what comes after it in that job failed
+    if: ${{ !cancelled() && needs.check.outputs.down != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: pause
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node outage.mjs
+        env:
+          DOWN: ${{ needs.check.outputs.down }}
+          GH_TOKEN: ${{ github.token }}
   # GitHub's schedule above did not run once on the day this was published, so each run starts the next one. The `pause`
   # environment holds this job 5 minutes (its wait timer) with no machine running; the schedule restarts a broken chain
   again:
@@ -57,6 +82,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: pause
     steps:
-      - run: gh workflow run check.yml --repo "$GITHUB_REPOSITORY"
+      # three tries: on 2026-12-21 the one request failed and nothing was checked for two and a half hours
+      - run: for i in 1 2 3; do gh workflow run check.yml --repo "$GITHUB_REPOSITORY" && exit 0; sleep 20; done; exit 1
         env:
           GH_TOKEN: ${{ github.token }}
