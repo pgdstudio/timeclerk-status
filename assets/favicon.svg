@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 576" width="576" height="576">
-<style>.tile{fill:#151514}.stem{fill:#ffffff}@media (prefers-color-scheme:dark){.tile{fill:#f5f4f0}.stem{fill:#151514}}</style>
-<rect class="tile" width="576" height="576" rx="110" fill="#151514"/>
-<svg x="48" y="48" width="480" height="480" viewBox="16 22 68 56"><rect x="18.00" y="24" width="19.72" height="14" rx="5" fill="#2a78d6"/><rect x="39.72" y="24" width="15.08" height="14" rx="5" fill="#eb6834"/><rect x="56.80" y="24" width="12.76" height="14" rx="5" fill="#1baf7a"/><rect x="71.56" y="24" width="10.44" height="14" rx="5" fill="#eda100"/><rect class="stem" x="43" y="44" width="14" height="32" rx="7" fill="#ffffff"/></svg>
+<style>.tile{fill:#f5f4f0}.stem{fill:#151514}@media (prefers-color-scheme:dark){.tile{fill:#151514}.stem{fill:#ffffff}}</style>
+<rect class="tile" width="576" height="576" rx="110" fill="#f5f4f0"/>
+<svg x="48" y="48" width="480" height="480" viewBox="16 22 68 56"><rect x="18.00" y="24" width="19.72" height="14" rx="5" fill="#2a78d6"/><rect x="39.72" y="24" width="15.08" height="14" rx="5" fill="#eb6834"/><rect x="56.80" y="24" width="12.76" height="14" rx="5" fill="#1baf7a"/><rect x="71.56" y="24" width="10.44" height="14" rx="5" fill="#eda100"/><rect class="stem" x="43" y="44" width="14" height="32" rx="7" fill="#151514"/></svg>
 </svg>
